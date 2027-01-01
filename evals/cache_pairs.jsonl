@@ -1,0 +1,12 @@
+{"a":"How much does the Team plan cost?","b":"What is the price of the Team plan?","same":true}
+{"a":"How do I request a refund?","b":"What are the steps to ask for a refund?","same":true}
+{"a":"Can I change my workspace region?","b":"Is it possible to change the region of my workspace?","same":true}
+{"a":"What does error TS-4009 mean?","b":"What is the meaning of error TS-4009?","same":true}
+{"a":"Which encryption do you use?","b":"How is my data encrypted?","same":true}
+{"a":"How long are backups kept on Starter?","b":"What is the backup retention on the Starter plan?","same":true}
+{"a":"How much does the Team plan cost?","b":"How much does the Starter plan cost?","same":false}
+{"a":"What is the refund window for monthly plans?","b":"What is the refund window for annual plans?","same":false}
+{"a":"What does error TS-4009 mean?","b":"What does error TS-2014 mean?","same":false}
+{"a":"Is SMS supported for two-factor authentication?","b":"Is SMS not supported for two-factor authentication?","same":false}
+{"a":"How do I delete a backup?","b":"How do I restore a backup?","same":false}
+{"a":"What is the uptime commitment on Team?","b":"What is the uptime commitment on Enterprise?","same":false}

@@ -1,0 +1,111 @@
+# Shared defaults. Layering order, last one wins:
+#   base.yaml -> {development|production}.yaml -> offline.yaml (only without an API key)
+#   -> environment variables such as RAG__RETRIEVAL__FINAL_K=6
+# Secrets never live here. They come from environment variables (see .env.example).
+
+provider: auto            # auto = OpenAI if OPENAI_API_KEY is set, otherwise offline
+
+corpus:
+  path: data/corpus
+
+models:
+  embedding: text-embedding-3-small
+  embedding_dimensions: 1536
+  moderation: omni-moderation-latest
+  # Two tiers. The router picks one per question; the other is its fallback.
+  fast:   { name: gpt-6-luna,    effort: none, max_output_tokens: 700 }
+  strong: { name: gpt-6.1-terra, effort: low,  max_output_tokens: 1500 }
+  # Small structured jobs: rewriting, reranking, groundedness judging.
+  utility: { name: gpt-6-luna,   effort: none, max_output_tokens: 1200 }
+  request_timeout_s: 30
+  max_retries: 2
+  # Prompts are mostly unique in RAG, so writing each one to OpenAI's prompt cache costs
+  # 1.25x for nothing. "explicit" writes only at marked breakpoints (we mark none).
+  # Use "implicit" if your fixed system prompt grows past about 1,024 tokens.
+  prompt_cache_mode: explicit
+
+# USD per 1M tokens, from developers.openai.com/api/docs/pricing on 2027-01-01.
+# Used for cost metrics only. Update them when you change models.
+pricing:
+  gpt-6-luna:             { input: 0.10, cached_input: 0.01, cache_write: 0.125, output: 0.50 }
+  gpt-6.1-terra:          { input: 1.00, cached_input: 0.05, cache_write: 1.25,  output: 5.00 }
+  text-embedding-3-small: { input: 0.02 }
+
+chunking:
+  strategy: markdown      # fixed | recursive | markdown | semantic
+  max_tokens: 220
+  overlap_tokens: 30      # used by fixed and recursive
+  semantic_percentile: 75 # semantic: split where similarity drops more than this percentile
+  contextual_header: true # embed "Document > Section" together with the chunk text
+
+vector_store:
+  url: ""                 # empty = embedded in-memory Qdrant; else e.g. http://localhost:6333
+
+retrieval:
+  mode: hybrid            # dense | sparse | hybrid
+  candidates: 20          # fetched from each retriever
+  rrf_k: 60               # reciprocal rank fusion constant
+  final_k: 5              # chunks that reach the prompt
+  min_dense_score: 0.25   # below this on every chunk, refuse without calling the LLM
+  rerank: true
+  rerank_candidates: 12
+  rerank_skip_margin: 0.15 # skip reranking when the top dense hit leads by this much
+
+cache:
+  enabled: true
+  redis_url: ""           # empty = in-process memory
+  embedding_ttl_s: 2592000
+  answer_ttl_s: 86400
+  semantic_enabled: true
+  semantic_threshold: 0.88 # calibrate with `rag calibrate-cache`
+  # Questions that differ by one of these words look alike to an embedding but need
+  # different answers. A semantic hit is rejected when the two sides use different ones.
+  contrast_terms:
+    - [starter, team, enterprise]
+    - [monthly, annual, yearly]
+    - [restore, delete, create]
+    - [upgrade, downgrade]
+
+routing:
+  strong_threshold: 0.5   # complexity score at or above this goes to the strong model
+  weak_retrieval_score: 0.35
+  escalate_on_ungrounded: true
+  breaker_failures: 3     # consecutive failures before a model is taken out
+  breaker_cooldown_s: 30
+
+guardrails:
+  max_question_chars: 2000
+  injection_threshold: 0.6
+  redact_pii: true
+  moderation: true
+  moderation_fail_open: true  # on a moderation outage: true = continue, false = refuse
+  groundedness: true
+  min_groundedness: 0.7
+  # stream_then_verify: words appear at once, and may be retracted if the check fails.
+  # verify_then_release: nothing is shown until it passes. Slower, safer.
+  release_mode: stream_then_verify
+
+conversation:
+  ttl_s: 3600
+  max_turns: 4
+
+observability:
+  service_name: rag-chatbot
+  otlp_endpoint: ""       # e.g. http://localhost:4318/v1/traces
+  log_level: INFO
+  log_content: false      # true writes question text to the logs
+
+api:
+  rate_limit_per_minute: 30
+  labs_enabled: true      # the /v1/lab endpoints behind the learning tabs
+  cors_origins: []
+
+evaluation:
+  golden_path: evals/golden.jsonl
+  cache_pairs_path: evals/cache_pairs.jsonl
+  gates:                  # `rag eval` exits 1 if any of these is missed
+    recall_at_k: 0.85
+    mrr: 0.70
+    fact_match: 0.80
+    groundedness: 0.80
+    refusal_accuracy: 0.80

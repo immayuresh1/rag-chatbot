@@ -1,0 +1,23 @@
+# Applied only when no API key is present. The offline embedder matches word pieces, so
+# its similarity scores sit on a different scale and need their own thresholds.
+models:
+  embedding: offline-hash
+  embedding_dimensions: 1024
+  moderation: offline
+  fast:    { name: offline-fast,   effort: none, max_output_tokens: 700 }
+  strong:  { name: offline-strong, effort: none, max_output_tokens: 1500 }
+  utility: { name: offline-fast,   effort: none, max_output_tokens: 1200 }
+retrieval:
+  min_dense_score: 0.17
+  rerank_skip_margin: 0.3
+routing:
+  weak_retrieval_score: 0.25
+cache:
+  semantic_threshold: 0.80
+evaluation:
+  gates:                  # regression floors for the stand-ins, so that CI runs without a key
+    recall_at_k: 0.85
+    mrr: 0.70
+    fact_match: 0.50
+    groundedness: 0.80
+    refusal_accuracy: 0.60

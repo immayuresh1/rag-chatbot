@@ -1,0 +1,8 @@
+provider: openai
+guardrails:
+  moderation_fail_open: false
+  release_mode: verify_then_release
+observability:
+  log_content: false
+api:
+  labs_enabled: false

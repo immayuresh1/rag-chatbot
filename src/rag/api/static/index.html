@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass-box RAG</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Glass-box RAG</h1>
+  <nav role="tablist" aria-label="Views">
+    <button role="tab" id="tab-chat" aria-controls="view-chat" aria-selected="true">Chat</button>
+    <button role="tab" id="tab-chunks" aria-controls="view-chunks" aria-selected="false" data-lab>Chunking</button>
+    <button role="tab" id="tab-embed" aria-controls="view-embed" aria-selected="false" data-lab>Embeddings</button>
+    <button role="tab" id="tab-search" aria-controls="view-search" aria-selected="false" data-lab>Retrieval</button>
+  </nav>
+  <p id="mode"></p>
+  <label id="key-field" hidden>API key <input id="key" type="password" autocomplete="off"></label>
+</header>
+<p id="offline" class="notice" hidden>Offline mode. Answers are sentences copied from the documents, and embeddings match spelling, not meaning. Add OPENAI_API_KEY to .env and restart for the real thing.</p>
+
+<main>
+<section id="view-chat" role="tabpanel" aria-labelledby="tab-chat">
+  <div class="talk">
+    <div id="log" aria-live="polite">
+      <div class="intro">
+        <p>Ask about Tessera, a made-up backup product. Each answer shows how it was made.</p>
+        <div id="examples"></div>
+      </div>
+    </div>
+    <form id="ask">
+      <label class="sr" for="question">Your question</label>
+      <textarea id="question" rows="1" maxlength="8000" placeholder="Ask a question"></textarea>
+      <button id="send" type="submit">Ask</button>
+    </form>
+  </div>
+  <aside id="inspector" aria-label="How the answer was made">
+    <h2>How it was made</h2>
+    <div id="trace"><p class="quiet">Ask something, and every stage of the request shows up here: timing, cache, model choice, sources and checks.</p></div>
+  </aside>
+</section>
+
+<section id="view-chunks" role="tabpanel" aria-labelledby="tab-chunks" hidden>
+  <h2>Where should a document be cut?</h2>
+  <p class="lead">A chunk is what gets embedded, found and shown to the model. Too small, and it loses its context. Too big, and its vector blurs several topics together.</p>
+  <form id="chunk-form" class="controls">
+    <label>Document <select id="chunk-doc"></select></label>
+    <label>Strategy <select id="chunk-strategy"><option>fixed</option><option>recursive</option><option selected>markdown</option><option>semantic</option></select></label>
+    <label>Max tokens <input id="chunk-max" type="number" min="20" max="1000" value="120"></label>
+    <label>Overlap <input id="chunk-overlap" type="number" min="0" max="500" value="20"></label>
+    <button type="submit">Cut it</button>
+  </form>
+  <p id="chunk-note" class="quiet"></p>
+  <div id="chunk-out"></div>
+</section>
+
+<section id="view-embed" role="tabpanel" aria-labelledby="tab-embed" hidden>
+  <h2>How close are two sentences?</h2>
+  <p class="lead">Each line becomes a vector. The table shows the cosine similarity of every pair: 1 means the same direction, near 0 means unrelated.</p>
+  <form id="embed-form">
+    <label for="embed-in">Two to eight sentences, one on each line</label>
+    <textarea id="embed-in" rows="5">How do I get a refund?
+I want my money back
+What is the refund window for annual plans?
+The agent is offline</textarea>
+    <button type="submit">Compare</button>
+  </form>
+  <div id="embed-out"></div>
+</section>
+
+<section id="view-search" role="tabpanel" aria-labelledby="tab-search" hidden>
+  <h2>Who found the right chunk?</h2>
+  <p class="lead">Dense search compares meaning. BM25 compares exact words. Fusion merges the two rankings, and the reranker reads the shortlist again. Watch a chunk's rank change from left to right.</p>
+  <form id="search-form" class="controls">
+    <label class="grow">Question <input id="search-q" value="What does TS-4009 mean?" maxlength="2000"></label>
+    <button type="submit">Search</button>
+  </form>
+  <p id="search-note" class="quiet"></p>
+  <div id="search-out" class="scroll"></div>
+</section>
+</main>
+</body>
+</html>
